@@ -8,6 +8,7 @@ dependencies = [
     "lightgbm==4.7.0",
     "mlflow==3.18.0",
     "pandas>=2.3.3,<3",
+    "psycopg[binary,pool]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "scikit-learn==1.9.1",
@@ -23,6 +24,11 @@ dev = [
     "httpx2>=2.18.4",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+]
+monitoring = [
+    "evidently==0.7.23",
+    "pyarrow>=26.0.1",
+    "streamlit>=1.69.0",
 ]
 
 [tool.pytest.ini_options]

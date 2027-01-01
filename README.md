@@ -14,11 +14,11 @@ uv sync
 
 ## Lancer l'API
 
-L'API a besoin d'une clé d'au moins 32 caractères. Copier `.env.example` en `.env`, puis y coller une
-clé générée avec :
+Copier `.env.example` en `.env`, puis y remplacer les valeurs `change-moi` : la clé d'API, et le mot de
+passe de la base (deux fois le même). Pour générer une valeur :
 
 ```bash
-uv run python -c "import secrets; print(secrets.token_urlsafe(32))"
+uv run python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 Avec Docker :
@@ -28,7 +28,10 @@ docker compose pull                # dernière image déployée par la CI/CD
 docker compose up -d               # ajouter --build pour construire l'image depuis ce dépôt
 ```
 
-Sans Docker : `uv run uvicorn src.main:app`
+Cette commande lance l'API et la base PostgreSQL qui enregistre les appels.
+
+Pour développer, l'API peut tourner hors de Docker : `docker compose up -d db`, puis
+`uv run uvicorn src.main:app`.
 
 L'API écoute sur http://127.0.0.1:8000. La documentation Swagger est sur http://127.0.0.1:8000/docs :
 le bouton **Authorize** demande la clé, et `/predict` est prérempli avec un client inventé.
@@ -66,9 +69,55 @@ MLflow affiche un avertissement sur les versions de pandas et numpy : le modèle
 avec pandas 3, ce dépôt utilise pandas 2. Les scores ont été comparés sur 20 000 clients : ils sont
 identiques.
 
+## Suivre l'API en production
+
+Chaque appel à `/predict`, réussi ou non, est enregistré dans la table `appels` de PostgreSQL : date,
+code HTTP, temps total, temps d'inférence, dossier, score, décision, cause d'erreur. Il est aussi écrit
+dans les logs en JSON, sans le dossier. Si la base est en panne, l'API continue de répondre et le
+signale dans ses logs.
+
+![Table des appels](reports/figures/04_stockage_appels.png)
+
+### Simuler du trafic
+
+Il faut le fichier `dataset.parquet` du projet 6, qui n'est pas publié. L'API doit être lancée.
+
+```bash
+uv sync --group monitoring
+uv run python -m scripts.preparer_donnees <chemin de dataset.parquet>
+uv run python -m scripts.simuler_trafic normale
+uv run python -m scripts.simuler_trafic drift
+```
+
+### Analyser
+
+```bash
+uv run streamlit run src/dashboard.py     # dashboard sur http://127.0.0.1:8501
+uv run python -m scripts.analyser         # même analyse dans le terminal, code 1 si alerte
+uv run python -m scripts.purger_appels    # supprime les appels de plus de 90 jours
+```
+
+`analyser` enregistre aussi le rapport Evidently détaillé dans `reports/drift.html`.
+
+### Interpréter
+
+Les appels sont analysés par fenêtres de 2 000.
+
+| Mesure | Alerte | Que faire |
+|---|---|---|
+| Taux d'erreur | 5 % ou plus | Lire « Causes des erreurs » : l'appelant envoie-t-il un mauvais format ? |
+| Latence p95 | 100 ms ou plus | 5 % des appels sont lents : regarder la charge de la machine |
+| Distance d'un champ | 0,1 ou plus | Les clients ont changé : chercher la cause (saisie, unité, économie) avant de réentraîner |
+| Écart de valeurs manquantes | 10 points ou plus | Une source de données est peut-être en panne |
+| Distance de `proba_defaut` | 0,1 ou plus | Les décisions changent : comparer le taux de refus à celui d'avant |
+
+Un drift ne prouve pas que le modèle se trompe. Choix des seuils, résultats et limites :
+[étude du drift](docs/etude_drift.md).
+
 ## Tests
 
 ```bash
+uv sync --all-groups
 uv run pytest
 ```
 
@@ -79,7 +128,7 @@ uv run pytest
 | Job | Rôle | Pull request | Push sur `main` |
 |---|---|---|---|
 | `test` | `ruff` et `pytest` | oui | oui |
-| `build` | Construit l'image, la lance et lui demande un score | oui | oui, puis publie l'image sur GHCR |
+| `build` | Construit l'image, la lance avec sa base, lui demande un score et vérifie qu'il est enregistré | oui | oui, puis publie l'image sur GHCR |
 | `deploy` | Télécharge l'image publiée, la relance, puis la désigne comme `latest` | non | oui |
 
 L'environnement cible est simulé : la mise à jour d'une machine se fait avec `docker compose pull`
@@ -89,10 +138,12 @@ puis `docker compose up -d`.
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | API (`main.py`), format des données (`schemas.py`), inférence et configuration |
+| `src/` | API (`main.py`), format des données (`schemas.py`), inférence, stockage des appels, analyse (`monitoring.py`) et dashboard |
 | `model/` | Modèle MLflow `credit_scoring@production`, version 1 : LightGBM et seuil métier |
-| `tests/` | Tests de l'API et du calcul des features |
-| `scripts/` | Vérification d'une image Docker, utilisée par la CI/CD |
+| `tests/` | Tests de l'API, du suivi et de l'analyse |
+| `scripts/` | Trafic simulé, analyse automatique, purge, vérification d'une image Docker |
+| `docs/` | Étude du drift |
+| `reports/figures/` | Captures du dashboard et de la base |
 | `exemples/` | Client inventé, utilisé par Swagger, les tests et la CI/CD |
 | `entrainement/` | Notebooks et code du projet 6 qui ont produit le modèle |
 

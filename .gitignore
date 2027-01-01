@@ -9,6 +9,9 @@ __pycache__/
 # Données clients : jamais dans un dépôt public
 /data/
 
+# Rapport Evidently, recréé par scripts/analyser.py
+/reports/drift.html
+
 # Secrets et éditeur
 .env
 .vscode/

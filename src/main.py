@@ -4,15 +4,21 @@ Lancement en local : uv run uvicorn src.main:app
 """
 
 import secrets
+import time
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
+from starlette.background import BackgroundTask
 
 from src.config import get_settings
 from src.inference import FeaturesInvalides, charger_modele, predire
 from src.schemas import Client, Prediction
+from src.stockage import creer_table, enregistrer_appel, journaliser_erreur, ouvrir_base
 
 
 @asynccontextmanager
@@ -24,7 +30,10 @@ async def lifespan(app: FastAPI):
     """
     get_settings()
     app.state.modele = charger_modele()
+    app.state.base = ouvrir_base()
+    creer_table(app.state.base)
     yield
+    app.state.base.close()
 
 
 app = FastAPI(
@@ -47,6 +56,41 @@ def verifier_cle_api(cle: Annotated[str | None, Security(en_tete_cle_api)]) -> N
         raise HTTPException(401, "Clé d'API absente ou invalide.")
 
 
+@app.middleware("http")
+async def suivre_appel(request: Request, call_next):
+    """Chronomètre chaque appel à /predict et l'enregistre, qu'il réussisse ou non."""
+    if request.url.path != "/predict":
+        return await call_next(request)
+
+    request.state.suivi = {}  # complété par la route ou par le traitement des erreurs
+    debut = time.perf_counter()
+    try:
+        reponse = await call_next(request)
+    # Erreur imprévue, quelle qu'elle soit : on la garde, et l'appelant reçoit un code 500
+    except Exception as erreur:  # noqa: BLE001
+        journaliser_erreur("erreur imprévue", erreur)
+        request.state.suivi["erreur"] = type(erreur).__name__
+        reponse = JSONResponse({"detail": "Erreur interne."}, status_code=500)
+
+    appel = {
+        "statut": reponse.status_code,
+        "duree_ms": (time.perf_counter() - debut) * 1000,
+        **request.state.suivi,
+    }
+    # BackgroundTask : enregistré après l'envoi de la réponse, le client n'attend pas la base
+    reponse.background = BackgroundTask(enregistrer_appel, request.app.state.base, appel)
+    return reponse
+
+
+@app.exception_handler(RequestValidationError)
+async def dossier_invalide(request: Request, erreur: RequestValidationError):
+    """Garde les champs en cause, sans leurs valeurs, puis renvoie la réponse 422 habituelle."""
+    champs = {".".join(str(partie) for partie in e["loc"][1:]) for e in erreur.errors()}
+    if request.url.path == "/predict":
+        request.state.suivi["erreur"] = "champs invalides : " + ", ".join(sorted(champs))[:500]
+    return await request_validation_exception_handler(request, erreur)
+
+
 @app.get("/health", summary="Vérifier que l'API répond")
 def sante() -> dict[str, str]:
     """Sans authentification : utilisé par Docker et par la CI."""
@@ -64,7 +108,13 @@ def sante() -> dict[str, str]:
 )
 def scorer(client: Client, request: Request) -> Prediction:
     """Renvoie la probabilité de défaut, et refuse le crédit à partir du seuil métier de 0,49."""
+    debut = time.perf_counter()
     try:
-        return Prediction(**predire(request.app.state.modele, client))
+        resultat = predire(request.app.state.modele, client)
     except FeaturesInvalides as erreur:
+        request.state.suivi["erreur"] = str(erreur)
         raise HTTPException(422, str(erreur)) from erreur
+    request.state.suivi.update(
+        inference_ms=(time.perf_counter() - debut) * 1000, entree=client.model_dump(), **resultat
+    )
+    return Prediction(**resultat)
