@@ -65,10 +65,6 @@ changent (mesuré sur les 61 502 clients de test du projet 6).
 
 Le même calcul sans API : `uv run python -m src.inference exemples/client_fictif.json`
 
-MLflow affiche un avertissement sur les versions de pandas et numpy : le modèle a été enregistré
-avec pandas 3, ce dépôt utilise pandas 2. Les scores ont été comparés sur 20 000 clients : ils sont
-identiques.
-
 ## Suivre l'API en production
 
 Chaque appel à `/predict`, réussi ou non, est enregistré dans la table `appels` de PostgreSQL : date,
@@ -114,6 +110,19 @@ Les appels sont analysés par fenêtres de 2 000.
 Un drift ne prouve pas que le modèle se trompe. Choix des seuils, résultats et limites :
 [étude du drift](docs/etude_drift.md).
 
+## Performances
+
+L'API répond en 1,5 ms (p50) et 2,2 ms (p99), mesuré sur 1 983 appels envoyés un par un dans Docker. Elle
+n'exécute pas l'enveloppe MLflow mais un export au format natif de LightGBM, qui donne exactement les
+mêmes scores 10 fois plus vite. Goulots, essais et mesures : [rapport d'optimisation](docs/rapport_optimisation.md).
+
+Après un changement de modèle dans `model/`, refaire l'export :
+
+```bash
+uv sync --group optimisation
+uv run python -m scripts.exporter_modele
+```
+
 ## Tests
 
 ```bash
@@ -139,11 +148,12 @@ puis `docker compose up -d`.
 | Dossier | Contenu |
 |---|---|
 | `src/` | API (`main.py`), format des données (`schemas.py`), inférence, stockage des appels, analyse (`monitoring.py`) et dashboard |
-| `model/` | Modèle MLflow `credit_scoring@production`, version 1 : LightGBM et seuil métier |
+| `model/` | Modèle d'origine : MLflow `credit_scoring@production`, version 1 |
+| `model_optimise/` | Modèle servi par l'API : le même, au format natif de LightGBM |
 | `tests/` | Tests de l'API, du suivi et de l'analyse |
-| `scripts/` | Trafic simulé, analyse automatique, purge, vérification d'une image Docker |
-| `docs/` | Étude du drift |
-| `reports/figures/` | Captures du dashboard et de la base |
+| `scripts/` | Trafic simulé, analyse automatique, purge, export et comparaison des modèles, vérification d'une image Docker |
+| `docs/` | Étude du drift, rapport d'optimisation |
+| `reports/figures/` | Captures du dashboard et de la base, graphique de latence |
 | `exemples/` | Client inventé, utilisé par Swagger, les tests et la CI/CD |
 | `entrainement/` | Notebooks et code du projet 6 qui ont produit le modèle |
 

@@ -62,6 +62,7 @@ baissent de 20 %, et 8 % des dossiers sont envoyés avec un revenu négatif.
 4. **Il faut du volume.** Avec peu d'appels par jour, une fenêtre de 2 000 met longtemps à se remplir.
 5. **Le p95 cache les appels les plus lents.** 3,4 % des appels prennent environ 90 ms au lieu de 14.
    Le p95 ne les voit pas, car ils sont moins de 5 %. L'histogramme du dashboard les montre.
+   Cause trouvée et corrigée depuis : voir le [rapport d'optimisation](rapport_optimisation.md).
 6. **Données personnelles.** Aucun identifiant client n'est demandé ni stocké, mais un dossier de 365
    valeurs reste une donnée personnelle. Il est donc gardé 90 jours (durée à valider par
    l'entreprise), n'apparaît jamais dans les logs, et n'est pas conservé si l'API le refuse.
