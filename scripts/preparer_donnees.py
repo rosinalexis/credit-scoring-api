@@ -23,7 +23,6 @@ TAILLE_REFERENCE = 5000
 if __name__ == "__main__":
     dataset = pd.read_parquet(sys.argv[1])
     modele = charger_modele()
-    features = modele.metadata.get_input_schema().input_names()
 
     # Même découpage qu'au projet 6 : le trafic simulé ne contient que des clients jamais vus
     train, test = train_test_split(
@@ -31,13 +30,11 @@ if __name__ == "__main__":
     )
 
     # Référence : ce que le modèle a appris, et les scores qu'il donnait alors
-    reference = train[features].astype("float64").sample(TAILLE_REFERENCE, random_state=RANDOM_STATE)
-    # to_numpy : le modèle renvoie des lignes numérotées depuis 0, alors que celles de la référence
-    # gardent leur numéro d'origine. Sans lui, pandas les apparierait mal et mettrait des NaN.
-    reference["proba_defaut"] = modele.predict(reference)["proba_defaut"].to_numpy()
+    reference = train[modele.features].sample(TAILLE_REFERENCE, random_state=RANDOM_STATE)
+    reference["proba_defaut"] = modele.booster.predict(reference.to_numpy(dtype="float64"))
 
     # Une fenêtre pour la période normale, une pour la période avec drift
-    trafic = test[features].sample(2 * TAILLE_FENETRE, random_state=RANDOM_STATE)
+    trafic = test[modele.features].sample(2 * TAILLE_FENETRE, random_state=RANDOM_STATE)
 
     REFERENCE_PATH.parent.mkdir(exist_ok=True)
     reference[CHAMPS_SURVEILLES].to_parquet(REFERENCE_PATH, index=False)
