@@ -1,0 +1,31 @@
+[project]
+name = "credit-scoring"
+version = "0.1.0"
+description = "Modèle de scoring crédit et démarche MLOps avec MLflow pour Prêt à dépenser (OpenClassrooms - Projet 6)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "missingno>=0.5.2",
+    "mlflow>=3.18.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "pip>=26.3.1",
+    "psutil>=7.2.2",
+    "pyarrow>=26.0.1",
+    "requests>=2.34.2",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+    "shap>=0.54.1",
+    "xgboost>=3.4.1",
+]
+
+[tool.ruff]
+line-length = 100
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "ruff>=0.17.6",
+]

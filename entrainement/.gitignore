@@ -1,0 +1,6 @@
+# Données Home Credit et suivi MLflow : jamais dans le dépôt
+data/
+mlruns/
+mlflow.db
+# Graphiques SHAP de clients individuels
+reports/figures/07_shap_local_*.png
