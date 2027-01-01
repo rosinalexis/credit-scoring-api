@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Données clients : jamais dans un dépôt public
+/data/
+
+# Secrets et éditeur
+.env
+.vscode/
+
+# Hors dépôt
+/lecons/
