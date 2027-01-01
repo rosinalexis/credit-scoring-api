@@ -102,7 +102,7 @@ Les appels sont analysés par fenêtres de 2 000.
 | Mesure | Alerte | Que faire |
 |---|---|---|
 | Taux d'erreur | 5 % ou plus | Lire « Causes des erreurs » : l'appelant envoie-t-il un mauvais format ? |
-| Latence p95 | 100 ms ou plus | 5 % des appels sont lents : regarder la charge de la machine |
+| Latence p95 | 20 ms ou plus (10 fois le temps mesuré) | 5 % des appels sont lents : regarder la charge de la machine |
 | Distance d'un champ | 0,1 ou plus | Les clients ont changé : chercher la cause (saisie, unité, économie) avant de réentraîner |
 | Écart de valeurs manquantes | 10 points ou plus | Une source de données est peut-être en panne |
 | Distance de `proba_defaut` | 0,1 ou plus | Les décisions changent : comparer le taux de refus à celui d'avant |

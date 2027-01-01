@@ -41,7 +41,7 @@ baissent de 20 %, et 8 % des dossiers sont envoyés avec un revenu négatif.
 | Distance du revenu | 0,045 | **0,328** | 0,1 |
 | Plus grande distance des 8 autres champs | 0,064 | 0,046 | 0,1 |
 | Taux d'erreur | 0,8 % | **7,2 %** | 5 % |
-| Latence p50 / p95 | 14 / 23 ms | 14 / 19 ms | p95 : 100 ms |
+| Latence p50 / p95 | 14 / 23 ms | 14 / 19 ms | p95 : 100 ms, puis 20 ms après l'optimisation |
 | Crédits refusés | 30,7 % | 42,8 % | – |
 
 - L'analyse retrouve les 3 champs modifiés, et aucun autre champ d'entrée.
