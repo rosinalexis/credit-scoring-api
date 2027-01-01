@@ -13,8 +13,7 @@ flavors:
       conda: conda.yaml
       virtualenv: python_env.yaml
     loader_module: mlflow.pyfunc.loaders.code_model
-    model_code_path: C:\Workspace\OpenClassrooms\AI Engineer\06 - Initiez-vous au
-      MLOps\credit-scoring\src\modele_servi.py
+    model_code_path: modele_servi.py
     python_version: 3.12.14
     streamable: false
 is_signature_from_type_hint: false

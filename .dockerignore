@@ -1,0 +1,8 @@
+# On n'envoie à Docker que ce qui sert à l'API : tout est exclu, puis on rajoute le nécessaire
+*
+!pyproject.toml
+!uv.lock
+!src/
+!model/
+!exemples/
+**/__pycache__/
