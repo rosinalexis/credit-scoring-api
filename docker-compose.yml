@@ -1,0 +1,13 @@
+# Lancement local :
+#   docker compose pull && docker compose up -d    # dernière image déployée par la CI
+#   docker compose up -d --build                   # image construite depuis ce dépôt
+services:
+  api:
+    image: ghcr.io/rosinalexis/credit-scoring-api:latest
+    build: .
+    # 127.0.0.1 : l'API n'est joignable que depuis cette machine
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Lue dans le fichier .env ; Compose s'arrête avec ce message si elle manque
+      API_KEY: ${API_KEY:?définir API_KEY dans le fichier .env}
