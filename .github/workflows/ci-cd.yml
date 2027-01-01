@@ -1,0 +1,74 @@
+name: CI/CD
+
+on:
+  # Pull request : teste et construit, sans déployer
+  pull_request:
+    branches: [main]
+  # Push sur main (donc après une fusion) : teste, construit et déploie
+  push:
+    branches: [main]
+
+# Moindre privilège : lecture seule par défaut, chaque job demande ce qu'il lui faut en plus
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # --locked : échoue si uv.lock ne correspond plus à pyproject.toml
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -v
+
+  build:
+    # Seulement si les tests sont verts
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire l'image
+        run: docker build -t "$IMAGE:$GITHUB_SHA" .
+      # Une pull request vérifie seulement que l'image se construit et répond
+      - name: Vérifier que l'image répond
+        run: bash scripts/verifier_image.sh "$IMAGE:$GITHUB_SHA"
+      - name: Publier l'image sous le numéro du commit
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Affiche chaque déploiement sur la page GitHub du dépôt
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Se connecter à GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # Environnement cible simulé : on télécharge l'image publiée, on la lance et on l'appelle
+      - name: Déployer l'image publiée et l'appeler
+        run: |
+          docker pull "$IMAGE:$GITHUB_SHA"
+          bash scripts/verifier_image.sh "$IMAGE:$GITHUB_SHA"
+      # « latest » désigne toujours une image qui a répondu correctement
+      - name: Désigner cette image comme la version en production
+        run: |
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
