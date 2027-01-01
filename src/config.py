@@ -12,8 +12,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 # Graine fixe pour que les résultats soient reproductibles d'une exécution à l'autre
 RANDOM_STATE = 42
 
-# Modèle servi : copie de credit_scoring@production (version 1) du registry MLflow du projet 6
-MODEL_DIR = ROOT_DIR / "model"
+# Modèle d'origine : copie de credit_scoring@production (version 1) du registry MLflow du projet 6
+MLFLOW_MODEL_DIR = ROOT_DIR / "model"
+# Modèle servi par l'API : le même, exporté par scripts/exporter_modele.py
+MODELE_PATH = ROOT_DIR / "model_optimise" / "modele.txt"
+SEUIL_PATH = ROOT_DIR / "model_optimise" / "seuil.json"
 
 # Client inventé : exemple affiché dans Swagger, utilisé aussi par les tests et la CI
 EXEMPLE_PATH = ROOT_DIR / "exemples" / "client_fictif.json"
@@ -41,7 +44,7 @@ MIN_APPELS_DRIFT = 1000  # en dessous, les fausses alertes de drift sont trop fr
 SEUIL_DRIFT = 0.1  # distance de Wasserstein normalisée
 SEUIL_MANQUANTS = 0.1  # écart de taux de valeurs manquantes (0,1 = 10 points)
 SEUIL_ERREURS = 0.05  # part des appels qui n'ont pas reçu de score
-SEUIL_P95_MS = 100  # 95 % des appels doivent répondre plus vite (mesuré : environ 20 ms)
+SEUIL_P95_MS = 100  # 95 % des appels doivent répondre plus vite (mesuré : environ 2 ms)
 
 # RGPD : durée de conservation des appels. Hypothèse à faire valider par l'entreprise.
 RETENTION_JOURS = 90

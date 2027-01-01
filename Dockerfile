@@ -15,7 +15,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 
 COPY src ./src
-COPY model ./model
+COPY model_optimise ./model_optimise
 COPY exemples ./exemples
 
 # L'API ne tourne pas en root : une faille donnerait moins de droits à un attaquant
