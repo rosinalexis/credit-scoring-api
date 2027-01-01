@@ -17,7 +17,7 @@ from src.monitoring import (
 def fabriquer_appels(nombre: int, graine: int) -> pd.DataFrame:
     hasard = np.random.default_rng(graine)
     appels = pd.DataFrame({champ: hasard.normal(size=nombre) for champ in CHAMPS_SURVEILLES})
-    return appels.assign(statut=200, duree_ms=20.0, inference_ms=15.0, decision="accordé")
+    return appels.assign(statut=200, duree_ms=2.0, inference_ms=0.2, decision="accordé")
 
 
 @pytest.fixture

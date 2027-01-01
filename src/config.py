@@ -44,7 +44,7 @@ MIN_APPELS_DRIFT = 1000  # en dessous, les fausses alertes de drift sont trop fr
 SEUIL_DRIFT = 0.1  # distance de Wasserstein normalisée
 SEUIL_MANQUANTS = 0.1  # écart de taux de valeurs manquantes (0,1 = 10 points)
 SEUIL_ERREURS = 0.05  # part des appels qui n'ont pas reçu de score
-SEUIL_P95_MS = 100  # 95 % des appels doivent répondre plus vite (mesuré : environ 2 ms)
+SEUIL_P95_MS = 20  # 95 % des appels doivent répondre plus vite (mesuré : environ 2 ms)
 
 # RGPD : durée de conservation des appels. Hypothèse à faire valider par l'entreprise.
 RETENTION_JOURS = 90
